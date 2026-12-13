@@ -1,0 +1,1 @@
+com.ragdollbutcher.compat.kubejs.RagdollButcherKubeJSPlugin

@@ -1,0 +1,43 @@
+{
+  "multipart": [
+    {
+      "apply": { "model": "ragdollbutcher:block/butcher_table_top" }
+    },
+    {
+      "when": {
+        "AND": [
+          { "north": "false" },
+          { "west": "false" }
+        ]
+      },
+      "apply": { "model": "ragdollbutcher:block/butcher_table_leg_nw" }
+    },
+    {
+      "when": {
+        "AND": [
+          { "north": "false" },
+          { "east": "false" }
+        ]
+      },
+      "apply": { "model": "ragdollbutcher:block/butcher_table_leg_nw", "y": 90 }
+    },
+    {
+      "when": {
+        "AND": [
+          { "south": "false" },
+          { "east": "false" }
+        ]
+      },
+      "apply": { "model": "ragdollbutcher:block/butcher_table_leg_nw", "y": 180 }
+    },
+    {
+      "when": {
+        "AND": [
+          { "south": "false" },
+          { "west": "false" }
+        ]
+      },
+      "apply": { "model": "ragdollbutcher:block/butcher_table_leg_nw", "y": 270 }
+    }
+  ]
+}

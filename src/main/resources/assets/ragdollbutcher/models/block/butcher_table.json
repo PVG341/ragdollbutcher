@@ -1,0 +1,67 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "ragdollbutcher:block/butcher_table_top",
+    "top": "ragdollbutcher:block/butcher_table_top",
+    "side": "ragdollbutcher:block/butcher_table_side",
+    "leg": "ragdollbutcher:block/butcher_table_leg"
+  },
+  "elements": [
+    {
+      "from": [0, 12, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "up": { "texture": "#top" },
+        "down": { "texture": "#leg" },
+        "north": { "texture": "#side" },
+        "south": { "texture": "#side" },
+        "west": { "texture": "#side" },
+        "east": { "texture": "#side" }
+      }
+    },
+    {
+      "from": [1, 0, 1],
+      "to": [4, 12, 4],
+      "faces": {
+        "down": { "texture": "#leg" },
+        "north": { "texture": "#leg" },
+        "south": { "texture": "#leg" },
+        "west": { "texture": "#leg" },
+        "east": { "texture": "#leg" }
+      }
+    },
+    {
+      "from": [12, 0, 1],
+      "to": [15, 12, 4],
+      "faces": {
+        "down": { "texture": "#leg" },
+        "north": { "texture": "#leg" },
+        "south": { "texture": "#leg" },
+        "west": { "texture": "#leg" },
+        "east": { "texture": "#leg" }
+      }
+    },
+    {
+      "from": [1, 0, 12],
+      "to": [4, 12, 15],
+      "faces": {
+        "down": { "texture": "#leg" },
+        "north": { "texture": "#leg" },
+        "south": { "texture": "#leg" },
+        "west": { "texture": "#leg" },
+        "east": { "texture": "#leg" }
+      }
+    },
+    {
+      "from": [12, 0, 12],
+      "to": [15, 12, 15],
+      "faces": {
+        "down": { "texture": "#leg" },
+        "north": { "texture": "#leg" },
+        "south": { "texture": "#leg" },
+        "west": { "texture": "#leg" },
+        "east": { "texture": "#leg" }
+      }
+    }
+  ]
+}

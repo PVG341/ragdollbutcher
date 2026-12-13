@@ -1,0 +1,28 @@
+# Gradle
+.gradle/
+build/
+out/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+bin/
+eclipse/
+
+# Minecraft runtime
+run/
+logs/
+crash-reports/
+saves/
+
+# OS & tools
+.DS_Store
+Thumbs.db
+*.swp
+graphify-out/

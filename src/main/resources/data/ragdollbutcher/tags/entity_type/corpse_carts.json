@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "astikorcarts:supply_cart", "required": false },
+    { "id": "astikorcarts:animal_cart", "required": false },
+    { "id": "astikorcarts:hand_cart", "required": false },
+    { "id": "astikorcartsredux:supply_cart", "required": false },
+    { "id": "astikorcartsredux:animal_cart", "required": false },
+    { "id": "astikorcartsredux:hand_cart", "required": false }
+  ]
+}

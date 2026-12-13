@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "farmersdelight"
+    }
+  ],
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    {
+      "item": "minecraft:bone_block"
+    }
+  ],
+  "tool": {
+    "tag": "c:tools/knives"
+  },
+  "result": [
+    {
+      "item": {
+        "count": 4,
+        "id": "minecraft:bone"
+      }
+    },
+    {
+      "item": {
+        "count": 2,
+        "id": "minecraft:bone_meal"
+      }
+    }
+  ],
+  "sound": {
+    "sound_id": "minecraft:entity.skeleton.step"
+  }
+}

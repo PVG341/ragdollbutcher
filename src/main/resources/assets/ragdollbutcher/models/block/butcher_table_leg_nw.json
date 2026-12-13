@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "ragdollbutcher:block/butcher_table_leg",
+    "leg": "ragdollbutcher:block/butcher_table_leg"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 1],
+      "to": [4, 12, 4],
+      "faces": {
+        "down": { "texture": "#leg", "cullface": "down" },
+        "north": { "texture": "#leg" },
+        "south": { "texture": "#leg" },
+        "west": { "texture": "#leg" },
+        "east": { "texture": "#leg" }
+      }
+    }
+  ]
+}

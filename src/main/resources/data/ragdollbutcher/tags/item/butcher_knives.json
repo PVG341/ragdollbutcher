@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "ragdollbutcher:butcher_knife",
+    { "id": "#c:tools/knives", "required": false },
+    { "id": "#c:tools/knife", "required": false },
+    { "id": "#farmersdelight:tools/knives", "required": false },
+    { "id": "#forge:tools/knives", "required": false }
+  ]
+}

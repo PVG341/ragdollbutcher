@@ -1,0 +1,55 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "ragdollbutcher:block/meat_hook_iron",
+    "iron": "ragdollbutcher:block/meat_hook_iron",
+    "plate": "ragdollbutcher:block/meat_hook_iron"
+  },
+  "elements": [
+    {
+      "from": [5, 14, 5],
+      "to": [11, 16, 11],
+      "faces": {
+        "up": { "texture": "#plate", "cullface": "up" },
+        "down": { "texture": "#plate" },
+        "north": { "texture": "#plate" },
+        "south": { "texture": "#plate" },
+        "west": { "texture": "#plate" },
+        "east": { "texture": "#plate" }
+      }
+    },
+    {
+      "from": [7, 8, 7],
+      "to": [9, 14, 9],
+      "faces": {
+        "north": { "texture": "#iron" },
+        "south": { "texture": "#iron" },
+        "west": { "texture": "#iron" },
+        "east": { "texture": "#iron" }
+      }
+    },
+    {
+      "from": [7, 6, 5],
+      "to": [9, 8, 9],
+      "faces": {
+        "up": { "texture": "#iron" },
+        "down": { "texture": "#iron" },
+        "north": { "texture": "#iron" },
+        "south": { "texture": "#iron" },
+        "west": { "texture": "#iron" },
+        "east": { "texture": "#iron" }
+      }
+    },
+    {
+      "from": [7, 8, 5],
+      "to": [9, 11, 7],
+      "faces": {
+        "up": { "texture": "#iron" },
+        "north": { "texture": "#iron" },
+        "south": { "texture": "#iron" },
+        "west": { "texture": "#iron" },
+        "east": { "texture": "#iron" }
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "ragdollbutcher:block/meat_hook" },
+    "facing=east": { "model": "ragdollbutcher:block/meat_hook", "y": 90 },
+    "facing=south": { "model": "ragdollbutcher:block/meat_hook", "y": 180 },
+    "facing=west": { "model": "ragdollbutcher:block/meat_hook", "y": 270 }
+  }
+}

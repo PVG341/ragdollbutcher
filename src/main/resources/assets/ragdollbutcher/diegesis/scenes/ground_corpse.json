@@ -1,0 +1,65 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Pocky-l/diegesis/main/docs/schema/scene.schema.json",
+  "work_plane": 4,
+  "idle_visible": false,
+  "camera": {
+    "position": [8, 28, -24],
+    "target": [8, 6, 8],
+    "fov": 40
+  },
+  "interface": {
+    "hide_player": true,
+    "inventory_panel": false,
+    "hover_outline": false
+  },
+  "player": {
+    "self": "hidden",
+    "reach": {
+      "tool": {
+        "scale": 0.85
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "surface",
+      "collider": {
+        "from": [-12, -2, -12],
+        "to": [28, 14, 28]
+      }
+    },
+    {
+      "id": "work",
+      "pos": [0, 0, 0],
+      "children": [
+        {
+          "id": "carcass",
+          "collider": {
+            "from": [-16, -2, -16],
+            "to": [16, 18, 16]
+          }
+        },
+        {
+          "id": "marks",
+          "pos": [0, 0, 0],
+          "pickable": false,
+          "hidden": true
+        },
+        {
+          "id": "knife_turn",
+          "pos": [0, 0, 0],
+          "pickable": false,
+          "children": [
+            {
+              "id": "knife",
+              "rotation": [6, 0, -135],
+              "scale": 0.65,
+              "pickable": false,
+              "hidden": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
