@@ -1,9 +1,12 @@
 package com.ragdollbutcher.block;
 
 import com.ragdollbutcher.block.entity.ButcherTableBlockEntity;
+import com.ragdollbutcher.compat.CompatLoader;
+import com.ragdollbutcher.compat.cinematic.CinematicInteractionsCompat;
 import com.ragdollbutcher.compat.diegesis.DiegesisCompatBridge;
 import com.ragdollbutcher.entity.CorpseEntity;
 import com.ragdollbutcher.entity.CorpseMovementManager;
+import com.ragdollbutcher.menu.ButcherStationMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -12,6 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -41,6 +46,7 @@ public class ModularButcherTableBlock extends Block implements EntityBlock {
     public static final BooleanProperty SOUTH = BlockStateProperties.SOUTH;
     public static final BooleanProperty EAST = BlockStateProperties.EAST;
     public static final BooleanProperty WEST = BlockStateProperties.WEST;
+    public static final BooleanProperty OCCUPIED = BlockStateProperties.OCCUPIED;
 
     private static final VoxelShape TABLE_SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 16.0);
 
@@ -50,12 +56,13 @@ public class ModularButcherTableBlock extends Block implements EntityBlock {
                 .setValue(NORTH, false)
                 .setValue(SOUTH, false)
                 .setValue(EAST, false)
-                .setValue(WEST, false));
+                .setValue(WEST, false)
+                .setValue(OCCUPIED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(NORTH, SOUTH, EAST, WEST);
+        builder.add(NORTH, SOUTH, EAST, WEST, OCCUPIED);
     }
 
     @Override
@@ -100,6 +107,18 @@ public class ModularButcherTableBlock extends Block implements EntityBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new ButcherTableBlockEntity(pos, state);
+    }
+
+    @Nullable
+    @Override
+    protected MenuProvider getMenuProvider(BlockState state, Level level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof ButcherTableBlockEntity tableBe && tableBe.isOccupied()) {
+            return new SimpleMenuProvider(
+                    (id, inv, player) -> new ButcherStationMenu(id, inv, pos, false),
+                    Component.translatable("container.ragdollbutcher.butcher_station")
+            );
+        }
+        return null;
     }
 
     @Override
@@ -162,12 +181,26 @@ public class ModularButcherTableBlock extends Block implements EntityBlock {
 
         if (tableBe.isOccupied()) {
             if (level.isClientSide) {
+                if (!player.isSecondaryUseActive()) {
+                    CorpseEntity mounted = tableBe.findMountedCorpse(level);
+                    if (mounted != null && mounted.getRemainingSteps() > 0 && mounted.canBeCarvedWith(stack)) {
+                        CinematicInteractionsCompat.tryOpenTableClient(player, mounted, hitResult.getLocation());
+                    }
+                }
                 return ItemInteractionResult.SUCCESS;
             }
             if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
                 CorpseEntity mounted = tableBe.resolveMountedCorpse(serverLevel);
                 if (mounted != null) {
                     if (!serverPlayer.isSecondaryUseActive()
+                            && CompatLoader.useCinematicCarving()
+                            && !CinematicInteractionsCompat.hasAddonApi()
+                            && mounted.getRemainingSteps() > 0
+                            && mounted.canBeCarvedWith(stack)) {
+                        return ItemInteractionResult.CONSUME;
+                    }
+                    if (!serverPlayer.isSecondaryUseActive()
+                            && CompatLoader.useDiegesisCarving()
                             && mounted.canBeCarvedWith(stack)
                             && DiegesisCompatBridge.tryOpenButcherTable(serverPlayer, pos)) {
                         return ItemInteractionResult.CONSUME;

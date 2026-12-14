@@ -117,11 +117,67 @@ public final class RagdollifiedClientBridge {
         return Optional.of(binding.activeRagdollId);
     }
 
+    public record LiveGroundBounds(double minPartY, double maxPartY) {}
+
     public static Optional<Vec3> getLiveTorsoPosition(int corpseEntityId) {
         return getActiveRagdollId(corpseEntityId)
                 .flatMap(RagdollifiedApi::getState)
                 .map(RagdollState::torsoPosition)
                 .filter(pos -> Double.isFinite(pos.x) && Double.isFinite(pos.y) && Double.isFinite(pos.z));
+    }
+
+    public static Optional<LiveGroundBounds> getLiveGroundBounds(int corpseEntityId) {
+        Optional<Integer> ragdollIdOpt = getActiveRagdollId(corpseEntityId);
+        if (ragdollIdOpt.isEmpty()) {
+            return Optional.empty();
+        }
+        ClientRagdoll ragdoll = ClientRagdollManager.get(ragdollIdOpt.get());
+        if (ragdoll == null) {
+            return Optional.empty();
+        }
+        ClientRagdoll.TransformSnapshot snap = ragdoll.getSnapshot();
+        if (snap == null || snap.destroyed || snap.positions == null) {
+            return Optional.empty();
+        }
+        double minY = Double.POSITIVE_INFINITY;
+        double maxY = Double.NEGATIVE_INFINITY;
+        boolean found = false;
+        for (javax.vecmath.Vector3f pos : snap.positions) {
+            if (pos != null && Float.isFinite(pos.x) && Float.isFinite(pos.y) && Float.isFinite(pos.z)) {
+                minY = Math.min(minY, pos.y);
+                maxY = Math.max(maxY, pos.y);
+                found = true;
+            }
+        }
+        return found ? Optional.of(new LiveGroundBounds(minY, maxY)) : Optional.empty();
+    }
+
+    public static double computeGroundSurfaceY(CorpseEntity corpse, Vec3 torso, double baseTopOffset) {
+        double topY = torso.y + baseTopOffset;
+        Optional<LiveGroundBounds> boundsOpt = getLiveGroundBounds(corpse.getId());
+        if (boundsOpt.isPresent()) {
+            LiveGroundBounds bounds = boundsOpt.get();
+            float mobWidth = Math.max(0.4f, corpse.getMobWidth());
+            float mobHeight = Math.max(0.4f, corpse.getMobHeight());
+            float minDim = Math.min(mobWidth, mobHeight);
+
+            double partClearY = bounds.maxPartY() + Mth.clamp(minDim * 0.44, 0.24, 0.55);
+            topY = Math.max(topY, partClearY);
+
+            double verticalSpan = bounds.maxPartY() - bounds.minPartY();
+            double torsoRise = torso.y - bounds.minPartY();
+            if (verticalSpan > minDim * 0.45 || torsoRise > minDim * 0.30) {
+                double estFloorY = bounds.minPartY() - Mth.clamp(minDim * 0.22, 0.12, 0.28);
+                double uprightFactor = Mth.clamp(
+                        Math.max(verticalSpan / Math.max(0.4, mobHeight * 0.55),
+                                torsoRise / Math.max(0.3, mobHeight * 0.40)),
+                        0.0, 1.0);
+                double standingTopY = estFloorY + mobHeight * (0.65 + 0.37 * uprightFactor);
+                topY = Math.max(topY, standingTopY);
+            }
+            topY = Math.min(topY, torso.y + Math.max(0.95, mobHeight * 0.68));
+        }
+        return topY + 0.04;
     }
 
     public static Optional<CorpseEntity> getCarriedCorpseForPlayer(UUID playerUuid) {

@@ -1,6 +1,7 @@
 package com.ragdollbutcher.compat;
 
 import com.ragdollbutcher.RagdollButcher;
+import com.ragdollbutcher.config.RagdollButcherConfig;
 import net.neoforged.fml.ModList;
 
 /**
@@ -17,7 +18,8 @@ public final class CompatLoader {
     public static final String MOD_JADE = "jade";
     public static final String MOD_KUBEJS = "kubejs";
     public static final String MOD_DIEGESIS = "diegesis";
-    public static final String MOD_CINEMATIC_INTERACTIONS = "cinematic_interactions";
+    public static final String MOD_CINEMATIC_INTERACTIONS = "cinematic";
+    public static final String MOD_CINEMATIC_INTERACTIONS_ALT = "cinematic_interactions";
 
     private static boolean astikorCartsLoaded;
     private static boolean farmersDelightLoaded;
@@ -35,10 +37,11 @@ public final class CompatLoader {
         jadeLoaded = modList.isLoaded(MOD_JADE);
         kubeJSLoaded = modList.isLoaded(MOD_KUBEJS);
         diegesisLoaded = modList.isLoaded(MOD_DIEGESIS);
-        cinematicInteractionsLoaded = modList.isLoaded(MOD_CINEMATIC_INTERACTIONS);
+        cinematicInteractionsLoaded = modList.isLoaded(MOD_CINEMATIC_INTERACTIONS)
+                || modList.isLoaded(MOD_CINEMATIC_INTERACTIONS_ALT);
 
         RagdollButcher.LOGGER.info(
-                "Ragdoll Butcher compat initialized [astikorcarts={}, farmersdelight={}, handson_delight={}, jade={}, kubejs={}, diegesis={}, cinematic_interactions={}]",
+                "Ragdoll Butcher compat initialized [astikorcarts={}, farmersdelight={}, handson_delight={}, jade={}, kubejs={}, diegesis={}, cinematic={}]",
                 astikorCartsLoaded, farmersDelightLoaded, handsOnDelightLoaded, jadeLoaded, kubeJSLoaded,
                 diegesisLoaded, cinematicInteractionsLoaded
         );
@@ -65,10 +68,47 @@ public final class CompatLoader {
     }
 
     public static boolean isDiegesisLoaded() {
-        return diegesisLoaded;
+        return diegesisLoaded || ModList.get().isLoaded(MOD_DIEGESIS);
     }
 
     public static boolean isCinematicInteractionsLoaded() {
-        return cinematicInteractionsLoaded;
+        if (cinematicInteractionsLoaded) {
+            return true;
+        }
+        ModList modList = ModList.get();
+        return modList.isLoaded(MOD_CINEMATIC_INTERACTIONS) || modList.isLoaded(MOD_CINEMATIC_INTERACTIONS_ALT);
+    }
+
+    public static RagdollButcherConfig.CarvingAnimationProvider resolveCarvingProvider() {
+        RagdollButcherConfig.CarvingAnimationProvider configured = RagdollButcherConfig.CARVING_ANIMATION_PROVIDER.get();
+        boolean hasCinematic = isCinematicInteractionsLoaded();
+        boolean hasDiegesis = isDiegesisLoaded();
+
+        return switch (configured) {
+            case CINEMATIC -> hasCinematic
+                    ? RagdollButcherConfig.CarvingAnimationProvider.CINEMATIC
+                    : RagdollButcherConfig.CarvingAnimationProvider.VANILLA;
+            case DIEGESIS -> hasDiegesis
+                    ? RagdollButcherConfig.CarvingAnimationProvider.DIEGESIS
+                    : RagdollButcherConfig.CarvingAnimationProvider.VANILLA;
+            case VANILLA -> RagdollButcherConfig.CarvingAnimationProvider.VANILLA;
+            case AUTO -> {
+                if (hasCinematic) {
+                    yield RagdollButcherConfig.CarvingAnimationProvider.CINEMATIC;
+                }
+                if (hasDiegesis) {
+                    yield RagdollButcherConfig.CarvingAnimationProvider.DIEGESIS;
+                }
+                yield RagdollButcherConfig.CarvingAnimationProvider.VANILLA;
+            }
+        };
+    }
+
+    public static boolean useCinematicCarving() {
+        return resolveCarvingProvider() == RagdollButcherConfig.CarvingAnimationProvider.CINEMATIC;
+    }
+
+    public static boolean useDiegesisCarving() {
+        return resolveCarvingProvider() == RagdollButcherConfig.CarvingAnimationProvider.DIEGESIS;
     }
 }

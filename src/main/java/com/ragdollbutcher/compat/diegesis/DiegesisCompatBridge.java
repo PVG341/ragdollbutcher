@@ -26,14 +26,18 @@ public final class DiegesisCompatBridge {
     }
 
     public static boolean tryOpenButcherTable(ServerPlayer player, BlockPos tablePos) {
-        if (!isDiegesisAvailable() || !RagdollButcherConfig.ENABLE_DIEGESIS_BUTCHERING.get()) {
+        if (!isDiegesisAvailable()
+                || !CompatLoader.useDiegesisCarving()
+                || !RagdollButcherConfig.ENABLE_DIEGESIS_BUTCHERING.get()) {
             return false;
         }
         return ButcherTableStation.openForPlayer(player, tablePos);
     }
 
     public static boolean tryOpenButcherTableClient(Player player, CorpseEntity corpse, Vec3 hitPos) {
-        if (!isDiegesisAvailable() || !RagdollButcherConfig.ENABLE_DIEGESIS_BUTCHERING.get()) {
+        if (!isDiegesisAvailable()
+                || !CompatLoader.useDiegesisCarving()
+                || !RagdollButcherConfig.ENABLE_DIEGESIS_BUTCHERING.get()) {
             return false;
         }
         return DiegesisClientHooks.tryOpenButcherTable(player, corpse, hitPos);
@@ -41,6 +45,7 @@ public final class DiegesisCompatBridge {
 
     public static boolean tryOpenGroundCorpseClient(Player player, CorpseEntity corpse) {
         if (!isDiegesisAvailable()
+                || !CompatLoader.useDiegesisCarving()
                 || !RagdollButcherConfig.ENABLE_DIEGESIS_BUTCHERING.get()
                 || !RagdollButcherConfig.ENABLE_DIEGESIS_GROUND_BUTCHERING.get()) {
             return false;

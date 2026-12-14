@@ -4,6 +4,7 @@ import com.ragdollbutcher.RagdollButcher;
 import com.ragdollbutcher.block.MeatHookBlock;
 import com.ragdollbutcher.block.ModularButcherTableBlock;
 import com.ragdollbutcher.compat.astikorcarts.AstikorCartCompat;
+import com.ragdollbutcher.compat.cinematic.CinematicInteractionsCompat;
 import com.ragdollbutcher.compat.diegesis.DiegesisCompatBridge;
 import com.ragdollbutcher.config.RagdollButcherConfig;
 import com.ragdollbutcher.data.ButcherProfile;
@@ -219,13 +220,21 @@ public final class CorpseClientInputHandler {
                 && isCarvingKnife(held, corpse)
                 && corpse.getRemainingSteps() > 0) {
             if (corpse.getCorpseState() == CorpseState.TABLE
-                    && DiegesisCompatBridge.tryOpenButcherTableClient(mc.player, corpse, hitPos)) {
+                    && (CinematicInteractionsCompat.tryOpenTableClient(mc.player, corpse, hitPos)
+                    || DiegesisCompatBridge.tryOpenButcherTableClient(mc.player, corpse, hitPos))) {
+                event.setSwingHand(false);
+                suppressUseUntilRelease = true;
+                return;
+            }
+            if (corpse.getCorpseState() == CorpseState.HOOK
+                    && CinematicInteractionsCompat.tryOpenHookClient(mc.player, corpse)) {
                 event.setSwingHand(false);
                 suppressUseUntilRelease = true;
                 return;
             }
             if (corpse.getCorpseState() == CorpseState.GROUND
-                    && DiegesisCompatBridge.tryOpenGroundCorpseClient(mc.player, corpse)) {
+                    && (CinematicInteractionsCompat.tryOpenGroundCorpseClient(mc.player, corpse)
+                    || DiegesisCompatBridge.tryOpenGroundCorpseClient(mc.player, corpse))) {
                 event.setSwingHand(false);
                 suppressUseUntilRelease = true;
                 return;

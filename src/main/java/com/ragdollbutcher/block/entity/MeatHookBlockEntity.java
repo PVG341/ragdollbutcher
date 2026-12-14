@@ -1,5 +1,6 @@
 package com.ragdollbutcher.block.entity;
 
+import com.ragdollbutcher.block.MeatHookBlock;
 import com.ragdollbutcher.entity.CorpseEntity;
 import com.ragdollbutcher.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -10,11 +11,14 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -40,11 +44,13 @@ public class MeatHookBlockEntity extends BlockEntity {
     public void setMountedCorpseUuid(@Nullable UUID mountedCorpseUuid) {
         this.mountedCorpseUuid = mountedCorpseUuid;
         syncChanged();
+        syncOccupiedState(mountedCorpseUuid != null);
     }
 
     public void clearOccupancy() {
         this.mountedCorpseUuid = null;
         syncChanged();
+        syncOccupiedState(false);
     }
 
     @Nullable
@@ -57,6 +63,44 @@ public class MeatHookBlockEntity extends BlockEntity {
             return corpse;
         }
         return null;
+    }
+
+    /**
+     * Resolves the corpse suspended on this Meat Hook on either the server or client.
+     */
+    @Nullable
+    public CorpseEntity findMountedCorpse(Level level) {
+        if (level instanceof ServerLevel serverLevel) {
+            return resolveMountedCorpse(serverLevel);
+        }
+        AABB searchBox = new AABB(this.worldPosition).inflate(2.5, 3.0, 2.5);
+        List<CorpseEntity> candidates = level.getEntitiesOfClass(CorpseEntity.class, searchBox, c -> !c.isRemoved());
+        for (CorpseEntity candidate : candidates) {
+            if (this.mountedCorpseUuid != null && this.mountedCorpseUuid.equals(candidate.getUUID())) {
+                return candidate;
+            }
+            if (candidate.getStationPos().map(this.worldPosition::equals).orElse(false)) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        syncOccupiedState(isOccupied());
+    }
+
+    private void syncOccupiedState(boolean occupied) {
+        if (this.level == null || this.level.isClientSide) {
+            return;
+        }
+        BlockState state = getBlockState();
+        if (state.hasProperty(MeatHookBlock.OCCUPIED)
+                && state.getValue(MeatHookBlock.OCCUPIED) != occupied) {
+            this.level.setBlock(this.worldPosition, state.setValue(MeatHookBlock.OCCUPIED, occupied), Block.UPDATE_CLIENTS);
+        }
     }
 
     private void syncChanged() {

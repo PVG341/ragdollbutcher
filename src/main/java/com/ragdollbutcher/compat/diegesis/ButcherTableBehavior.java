@@ -340,6 +340,12 @@ final class ButcherTableBehavior implements StationBehavior {
         }
         float minDim = Math.min(mobWidth, mobHeight);
         float avgDim = (mobWidth + mobHeight) * 0.5f;
+        if (corpse != null) {
+            Vec3 torso = RagdollifiedClientBridge.getLiveTorsoPosition(corpse.getId()).orElseGet(corpse::position);
+            double baseOffset = Math.max(minDim * 0.44f, avgDim * 0.28f) + 0.07f;
+            double surfaceY = RagdollifiedClientBridge.computeGroundSurfaceY(corpse, torso, baseOffset);
+            return Mth.clamp((float) ((surfaceY - torso.y) * 16.0), 4.2f, 28.0f);
+        }
         float halfBodyBlocks = Math.max(minDim * 0.44f, avgDim * 0.28f);
         return Mth.clamp(halfBodyBlocks * 16.0f + 1.2f, 4.2f, 20.0f);
     }

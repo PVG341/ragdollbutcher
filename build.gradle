@@ -77,6 +77,13 @@ repositories {
             includeGroup 'dev.latvian.apps'
         }
     }
+    maven {
+        name = 'CurseMaven'
+        url = 'https://cursemaven.com'
+        content {
+            includeGroup 'curse.maven'
+        }
+    }
 }
 
 dependencies {
@@ -87,6 +94,7 @@ dependencies {
     compileOnly "maven.modrinth:jade:${jade_version}"
     compileOnly "dev.latvian.mods:kubejs-neoforge:${kubejs_version}"
     compileOnly "maven.modrinth:pyljrXOa:${diegesis_version}"
+    compileOnly "curse.maven:cinematic-interactions-1743441:${cinematic_interactions_version}"
 }
 
 var replaceProperties = [

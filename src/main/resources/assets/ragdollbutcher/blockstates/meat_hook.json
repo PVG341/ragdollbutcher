@@ -1,8 +1,12 @@
 {
   "variants": {
-    "facing=north": { "model": "ragdollbutcher:block/meat_hook" },
-    "facing=east": { "model": "ragdollbutcher:block/meat_hook", "y": 90 },
-    "facing=south": { "model": "ragdollbutcher:block/meat_hook", "y": 180 },
-    "facing=west": { "model": "ragdollbutcher:block/meat_hook", "y": 270 }
+    "facing=north,occupied=false": { "model": "ragdollbutcher:block/meat_hook" },
+    "facing=north,occupied=true": { "model": "ragdollbutcher:block/meat_hook" },
+    "facing=east,occupied=false": { "model": "ragdollbutcher:block/meat_hook", "y": 90 },
+    "facing=east,occupied=true": { "model": "ragdollbutcher:block/meat_hook", "y": 90 },
+    "facing=south,occupied=false": { "model": "ragdollbutcher:block/meat_hook", "y": 180 },
+    "facing=south,occupied=true": { "model": "ragdollbutcher:block/meat_hook", "y": 180 },
+    "facing=west,occupied=false": { "model": "ragdollbutcher:block/meat_hook", "y": 270 },
+    "facing=west,occupied=true": { "model": "ragdollbutcher:block/meat_hook", "y": 270 }
   }
 }

@@ -5,6 +5,7 @@ import com.pockyl.diegesis.api.state.StationSchema;
 import com.pockyl.diegesis.api.station.StationType;
 import com.pockyl.diegesis.impl.client.DiegesisClientRuntime;
 import com.ragdollbutcher.RagdollButcher;
+import com.ragdollbutcher.compat.CompatLoader;
 import com.ragdollbutcher.config.RagdollButcherConfig;
 import com.ragdollbutcher.entity.CorpseEntity;
 import com.ragdollbutcher.entity.CorpseState;
@@ -51,6 +52,9 @@ final class GroundCorpseStation {
     }
 
     private static boolean opens(Player player, Entity entity) {
+        if (!CompatLoader.useDiegesisCarving()) {
+            return false;
+        }
         if (!RagdollButcherConfig.ENABLE_DIEGESIS_BUTCHERING.get()
                 || !RagdollButcherConfig.ENABLE_DIEGESIS_GROUND_BUTCHERING.get()) {
             return false;

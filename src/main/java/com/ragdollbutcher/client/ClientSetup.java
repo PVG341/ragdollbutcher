@@ -6,7 +6,9 @@ import com.ragdollbutcher.client.render.CarriedCorpseLayer;
 import com.ragdollbutcher.client.render.CorpseEntityRenderer;
 import com.ragdollbutcher.client.render.model.QuadrupedCarcassModel;
 import com.ragdollbutcher.client.render.model.SmallCarcassModel;
+import com.ragdollbutcher.client.screen.ButcherStationScreen;
 import com.ragdollbutcher.client.screen.CorpseLootScreen;
+import com.ragdollbutcher.compat.cinematic.CinematicInteractionsCompat;
 import com.ragdollbutcher.registry.ModEntities;
 import com.ragdollbutcher.registry.ModMenus;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -51,11 +53,15 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void onRegisterMenuScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.CORPSE_LOOT.get(), CorpseLootScreen::new);
+        event.register(ModMenus.BUTCHER_STATION.get(), ButcherStationScreen::new);
     }
 
     @SubscribeEvent
     public static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
-        event.enqueueWork(com.ragdollbutcher.compat.diegesis.DiegesisCompatBridge::registerClientBehaviors);
+        event.enqueueWork(() -> {
+            com.ragdollbutcher.compat.diegesis.DiegesisCompatBridge.registerClientBehaviors();
+            CinematicInteractionsCompat.registerClient();
+        });
     }
 
     @SubscribeEvent

@@ -19,6 +19,8 @@
   "gui.ragdollbutcher.meat_hint": "Dùng dao xẻ trực tiếp trên xác để lấy thịt (%s/%s nhát)",
   "gui.ragdollbutcher.status_line": "Kích cỡ: %s | Tự hủy: %ss",
   "gui.ragdollbutcher.status_preserved": "Kích cỡ: %s | Đang bảo quản",
+  "container.ragdollbutcher.butcher_station": "Xẻ thịt",
+  "hint.ragdollbutcher.cinematic_carve": "Bấm dọc theo đường cắt để xẻ thịt • Esc/WASD để thoát",
   "hud.ragdollbutcher.station_bonus": "[Thưởng trạm mổ]",
   "hud.ragdollbutcher.carve_prompt": "Chuột phải để xẻ (%s/%s)",
   "hud.ragdollbutcher.loot_only_hint": "Chuột phải: Túi đồ (%s)",

@@ -72,8 +72,11 @@ versionRange="[0,)"
 ordering="NONE"
 side="BOTH"
 
+[[mixins]]
+config="ragdollbutcher.mixins.json"
+
 [[dependencies.${mod_id}]]
-modId="cinematic_interactions"
+modId="cinematic"
 type="optional"
 versionRange="[0,)"
 ordering="NONE"

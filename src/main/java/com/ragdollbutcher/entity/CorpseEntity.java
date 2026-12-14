@@ -37,6 +37,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -667,24 +668,34 @@ public class CorpseEntity extends Entity implements MenuProvider {
         };
         if (getCorpseState() == CorpseState.TABLE) {
             sizeOffset = Math.max(sizeOffset, getTableSpan() * 0.55 + 0.6);
+        } else if (getCorpseState() == CorpseState.HOOK) {
+            sizeOffset = Math.max(sizeOffset, 1.0);
         }
         return base + sizeOffset;
     }
 
     public boolean isWithinReach(Player player) {
-        if (player == null || player.isRemoved() || player.level() != this.level()) {
-            return false;
-        }
-        double maxReach = getBaseInteractionRange();
-        return player.position().distanceToSqr(this.position()) <= maxReach * maxReach;
+        return isWithinDistance(player, getBaseInteractionRange());
     }
 
     public boolean isWithinMenuReach(Player player) {
+        return isWithinDistance(player, getBaseInteractionRange() + 0.6);
+    }
+
+    private boolean isWithinDistance(Player player, double maxReach) {
         if (player == null || player.isRemoved() || player.level() != this.level()) {
             return false;
         }
-        double maxReach = getBaseInteractionRange() + 0.6;
-        return player.position().distanceToSqr(this.position()) <= maxReach * maxReach;
+        double maxReachSq = maxReach * maxReach;
+        if (player.position().distanceToSqr(this.position()) <= maxReachSq) {
+            return true;
+        }
+        Vec3 eye = player.getEyePosition();
+        AABB box = this.getBoundingBox();
+        double cx = Mth.clamp(eye.x, box.minX, box.maxX);
+        double cy = Mth.clamp(eye.y, box.minY, box.maxY);
+        double cz = Mth.clamp(eye.z, box.minZ, box.maxZ);
+        return eye.distanceToSqr(cx, cy, cz) <= maxReachSq;
     }
 
     @Override

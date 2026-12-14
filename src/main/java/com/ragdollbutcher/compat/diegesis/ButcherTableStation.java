@@ -5,6 +5,7 @@ import com.pockyl.diegesis.api.state.StationSchema;
 import com.pockyl.diegesis.api.station.StationType;
 import com.ragdollbutcher.RagdollButcher;
 import com.ragdollbutcher.block.entity.ButcherTableBlockEntity;
+import com.ragdollbutcher.compat.CompatLoader;
 import com.ragdollbutcher.config.RagdollButcherConfig;
 import com.ragdollbutcher.entity.CorpseEntity;
 import com.ragdollbutcher.registry.ModBlocks;
@@ -109,6 +110,9 @@ public final class ButcherTableStation {
     }
 
     public static boolean opens(Player player, BlockPos pos, BlockState state) {
+        if (!CompatLoader.useDiegesisCarving()) {
+            return false;
+        }
         if (!RagdollButcherConfig.ENABLE_DIEGESIS_BUTCHERING.get()) {
             return false;
         }

@@ -53,6 +53,7 @@ public final class RagdollButcher {
         event.enqueueWork(() -> {
             CompatLoader.init();
             com.ragdollbutcher.compat.diegesis.DiegesisCompatBridge.registerStations();
+            com.ragdollbutcher.compat.cinematic.CinematicInteractionsCompat.registerStations();
         });
     }
 

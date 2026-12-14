@@ -1,8 +1,11 @@
 package com.ragdollbutcher.block;
 
 import com.ragdollbutcher.block.entity.MeatHookBlockEntity;
+import com.ragdollbutcher.compat.CompatLoader;
+import com.ragdollbutcher.compat.cinematic.CinematicInteractionsCompat;
 import com.ragdollbutcher.entity.CorpseEntity;
 import com.ragdollbutcher.entity.CorpseMovementManager;
+import com.ragdollbutcher.menu.ButcherStationMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -11,6 +14,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -38,17 +43,21 @@ import javax.annotation.Nullable;
  */
 public class MeatHookBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty OCCUPIED =
+            BlockStateProperties.OCCUPIED;
 
     private static final VoxelShape HOOK_SHAPE = Block.box(5.0, 6.0, 5.0, 11.0, 16.0, 11.0);
 
     public MeatHookBlock(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+        this.registerDefaultState(this.stateDefinition.any()
+                .setValue(FACING, Direction.NORTH)
+                .setValue(OCCUPIED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, OCCUPIED);
     }
 
     @Override
@@ -76,6 +85,18 @@ public class MeatHookBlock extends Block implements EntityBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new MeatHookBlockEntity(pos, state);
+    }
+
+    @Nullable
+    @Override
+    protected MenuProvider getMenuProvider(BlockState state, Level level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof MeatHookBlockEntity hookBe && hookBe.isOccupied()) {
+            return new SimpleMenuProvider(
+                    (id, inv, player) -> new ButcherStationMenu(id, inv, pos, true),
+                    Component.translatable("container.ragdollbutcher.butcher_station")
+            );
+        }
+        return null;
     }
 
     @Override
@@ -138,11 +159,24 @@ public class MeatHookBlock extends Block implements EntityBlock {
 
         if (hookBe.isOccupied()) {
             if (level.isClientSide) {
+                if (!player.isSecondaryUseActive()) {
+                    CorpseEntity mounted = hookBe.findMountedCorpse(level);
+                    if (mounted != null && mounted.getRemainingSteps() > 0 && mounted.canBeCarvedWith(stack)) {
+                        CinematicInteractionsCompat.tryOpenHookClient(player, mounted);
+                    }
+                }
                 return ItemInteractionResult.SUCCESS;
             }
             if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
                 CorpseEntity mounted = hookBe.resolveMountedCorpse(serverLevel);
                 if (mounted != null) {
+                    if (!serverPlayer.isSecondaryUseActive()
+                            && CompatLoader.useCinematicCarving()
+                            && !CinematicInteractionsCompat.hasAddonApi()
+                            && mounted.getRemainingSteps() > 0
+                            && mounted.canBeCarvedWith(stack)) {
+                        return ItemInteractionResult.CONSUME;
+                    }
                     mounted.handlePlayerInteract(serverPlayer, hand, hitResult.getLocation());
                     return ItemInteractionResult.CONSUME;
                 }

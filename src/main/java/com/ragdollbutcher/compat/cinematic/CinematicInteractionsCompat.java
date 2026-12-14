@@ -2,102 +2,111 @@ package com.ragdollbutcher.compat.cinematic;
 
 import com.ragdollbutcher.RagdollButcher;
 import com.ragdollbutcher.compat.CompatLoader;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
-
-import javax.annotation.Nullable;
-import java.lang.reflect.Method;
-import java.util.Locale;
-import java.util.Optional;
+import com.ragdollbutcher.config.RagdollButcherConfig;
+import com.ragdollbutcher.entity.CorpseEntity;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 
 /**
- * Lightweight soft-compat guard for Cinematic Interactions ({@code cinematic_interactions}).
- * Prevents Ragdoll Butcher crosshair HUD and corpse input handlers from interfering while a
- * cinematic workstation camera/interaction sequence is active.
+ * Classloader-safe soft-compat boundary for Cinematic Interactions ({@code modId = "cinematic"}).
+ * Contains zero direct imports from {@code dev.dyslexic.cinematic.*}.
  */
 public final class CinematicInteractionsCompat {
-    private static final String[] CANDIDATE_CONTROLLER_CLASSES = {
-            "com.neoldev.cinematicinteractions.client.CinematicCameraHandler",
-            "com.neoldev.cinematicinteractions.client.CinematicInteractionManager",
-            "com.neoldev.cinematicinteractions.client.CinematicClient",
-            "dev.neol.cinematicinteractions.client.CinematicClient",
-            "net.neoldev.cinematicinteractions.client.CinematicClient"
-    };
-    private static final String[] CANDIDATE_METHODS = {
-            "isActive", "isInCinematic", "isInteracting", "hasActiveSession", "getActiveSession"
-    };
+    public static final ResourceLocation TABLE_SCENE_ID = RagdollButcher.id("cinematic_butcher_table");
+    public static final ResourceLocation HOOK_SCENE_ID = RagdollButcher.id("cinematic_meat_hook");
 
-    private static boolean initialized;
-    @Nullable
-    private static Method activeMethod;
-    private static boolean returnsBoolean;
-    private static boolean returnsOptional;
+    private static volatile Boolean addonApiSupported;
 
     private CinematicInteractionsCompat() {}
 
-    public static boolean isInCinematicView() {
-        if (!CompatLoader.isCinematicInteractionsLoaded()) {
+    public static boolean hasAddonApi() {
+        if (!isAvailable()) {
             return false;
         }
-        Minecraft mc = Minecraft.getInstance();
-        Screen screen = mc.screen;
-        if (screen != null && screen.getClass().getName().toLowerCase(Locale.ROOT).contains("cinematic")) {
-            return true;
+        Boolean cached = addonApiSupported;
+        if (cached != null) {
+            return cached;
         }
+        boolean supported = checkAddonClasses();
+        addonApiSupported = supported;
+        if (!supported) {
+            RagdollButcher.LOGGER.warn(
+                    "Cinematic Interactions is installed without Add-on API (requires 0.18.12+); falling back gracefully for table/hook stations.");
+        }
+        return supported;
+    }
 
-        initOnce();
-        if (activeMethod == null) {
-            return false;
-        }
+    private static boolean checkAddonClasses() {
+        ClassLoader loader = CinematicInteractionsCompat.class.getClassLoader();
         try {
-            Object result = activeMethod.invoke(null);
-            if (returnsBoolean && result instanceof Boolean flag) {
-                return flag;
-            }
-            if (returnsOptional && result instanceof Optional<?> opt) {
-                return opt.isPresent();
-            }
-            return result != null && !returnsBoolean && !returnsOptional;
-        } catch (Throwable ignored) {
+            Class.forName("dev.dyslexic.cinematic.api.AddonStations", false, loader);
+            Class.forName("dev.dyslexic.cinematic.api.AddonStations$Definition", false, loader);
+            Class.forName("dev.dyslexic.cinematic.api.client.AddonScenes", false, loader);
+            Class.forName("dev.dyslexic.cinematic.api.client.AddonMenuStation", false, loader);
+            return true;
+        } catch (ClassNotFoundException | LinkageError ignored) {
             return false;
         }
     }
 
-    private static void initOnce() {
-        if (initialized) {
+    public static void registerStations() {
+        if (!hasAddonApi()) {
             return;
         }
-        initialized = true;
-        for (String className : CANDIDATE_CONTROLLER_CLASSES) {
-            try {
-                Class<?> cls = Class.forName(className);
-                for (String methodName : CANDIDATE_METHODS) {
-                    try {
-                        Method m = cls.getMethod(methodName);
-                        Class<?> ret = m.getReturnType();
-                        if (ret == boolean.class || ret == Boolean.class) {
-                            activeMethod = m;
-                            returnsBoolean = true;
-                            return;
-                        }
-                        if (ret == Optional.class) {
-                            activeMethod = m;
-                            returnsOptional = true;
-                            return;
-                        }
-                        if (ret != void.class && !ret.isPrimitive()) {
-                            activeMethod = m;
-                            return;
-                        }
-                    } catch (NoSuchMethodException ignored) {
-                        // Try next candidate
-                    }
-                }
-            } catch (ClassNotFoundException ignored) {
-                // Try next class name
-            } catch (Throwable ex) {
-                RagdollButcher.LOGGER.debug("Cinematic Interactions reflective probe skipped: {}", ex.getMessage());
-            }
+        CinematicStationRegistrar.registerCommon();
+    }
+
+    public static void registerClient() {
+        if (!hasAddonApi()) {
+            return;
         }
+        CinematicClientHooks.registerClient();
+    }
+
+    public static boolean tryOpenTableClient(Player player, CorpseEntity corpse, Vec3 hitPos) {
+        if (!isAvailable() || !CompatLoader.useCinematicCarving()) {
+            return false;
+        }
+        if (hasAddonApi()) {
+            return CinematicClientHooks.tryOpenTable(player, corpse, hitPos);
+        }
+        return CinematicGroundCarvingController.beginTable(corpse, hitPos);
+    }
+
+    public static boolean tryOpenHookClient(Player player, CorpseEntity corpse) {
+        if (!isAvailable() || !CompatLoader.useCinematicCarving()) {
+            return false;
+        }
+        if (hasAddonApi()) {
+            return CinematicClientHooks.tryOpenHook(player, corpse);
+        }
+        return CinematicGroundCarvingController.beginHook(corpse);
+    }
+
+    public static boolean tryOpenGroundCorpseClient(Player player, CorpseEntity corpse) {
+        if (!isAvailable()
+                || !CompatLoader.useCinematicCarving()
+                || !RagdollButcherConfig.ENABLE_CINEMATIC_GROUND_BUTCHERING.get()) {
+            return false;
+        }
+        return CinematicGroundCarvingController.begin(corpse);
+    }
+
+    public static boolean isInCinematicView() {
+        if (CinematicGroundCarvingController.isActive()) {
+            return true;
+        }
+        return isAvailable() && CinematicSceneProbe.isSceneActive();
+    }
+
+    private static boolean isAvailable() {
+        if (CompatLoader.isCinematicInteractionsLoaded()) {
+            return true;
+        }
+        ModList modList = ModList.get();
+        return modList.isLoaded(CompatLoader.MOD_CINEMATIC_INTERACTIONS)
+                || modList.isLoaded(CompatLoader.MOD_CINEMATIC_INTERACTIONS_ALT);
     }
 }

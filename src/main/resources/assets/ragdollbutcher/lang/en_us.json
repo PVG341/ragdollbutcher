@@ -19,6 +19,8 @@
   "gui.ragdollbutcher.meat_hint": "Use a knife on corpse for meat (%s/%s cuts)",
   "gui.ragdollbutcher.status_line": "Size: %s | Despawn: %ss",
   "gui.ragdollbutcher.status_preserved": "Size: %s | Preserved",
+  "container.ragdollbutcher.butcher_station": "Butchering",
+  "hint.ragdollbutcher.cinematic_carve": "Click along the cut line to butcher • Esc/WASD to exit",
   "hud.ragdollbutcher.station_bonus": "[Station Bonus]",
   "hud.ragdollbutcher.carve_prompt": "Right-click to carve (%s/%s)",
   "hud.ragdollbutcher.loot_only_hint": "Right-click: Loot (%s)",

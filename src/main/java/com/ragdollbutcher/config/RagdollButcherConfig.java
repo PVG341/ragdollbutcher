@@ -11,6 +11,13 @@ public final class RagdollButcherConfig {
     public static final ModConfigSpec COMMON_SPEC;
     public static final ModConfigSpec CLIENT_SPEC;
 
+    public enum CarvingAnimationProvider {
+        AUTO,
+        CINEMATIC,
+        DIEGESIS,
+        VANILLA
+    }
+
     // Common / Server settings
     public static final ModConfigSpec.BooleanValue PLAYER_KILL_ONLY;
     public static final ModConfigSpec.BooleanValue ENABLE_PLAYER_CORPSES;
@@ -24,8 +31,10 @@ public final class RagdollButcherConfig {
     public static final ModConfigSpec.DoubleValue CORPSE_INTERACTION_RANGE;
     public static final ModConfigSpec.BooleanValue ENABLE_WEIGHT_PENALTY;
     public static final ModConfigSpec.BooleanValue ALLOW_TOW_ROPE_LARGE_CORPSES;
+    public static final ModConfigSpec.EnumValue<CarvingAnimationProvider> CARVING_ANIMATION_PROVIDER;
     public static final ModConfigSpec.BooleanValue ENABLE_DIEGESIS_BUTCHERING;
     public static final ModConfigSpec.BooleanValue ENABLE_DIEGESIS_GROUND_BUTCHERING;
+    public static final ModConfigSpec.BooleanValue ENABLE_CINEMATIC_GROUND_BUTCHERING;
 
     // Client settings
     public static final ModConfigSpec.BooleanValue ALLOW_SHIFT_RIGHT_CLICK_MOVE;
@@ -72,12 +81,18 @@ public final class RagdollButcherConfig {
         ENABLE_BOSS_VANILLA_BONUSES = common
                 .comment("Grant sensible vanilla bonus resources when carving large/boss mobs without custom meat on a large table.")
                 .define("enableBossVanillaBonuses", true);
+        CARVING_ANIMATION_PROVIDER = common
+                .comment("Preferred 3D carving animation backend when optional compatibility mods are installed (AUTO prioritizes Cinematic Interactions, then Diegesis / Hands-On Delight, else Vanilla).")
+                .defineEnum("carvingAnimationProvider", CarvingAnimationProvider.AUTO);
         ENABLE_DIEGESIS_BUTCHERING = common
                 .comment("Enable Hands-On Delight / Diegesis 3D in-world carving view when right-clicking a mounted corpse on a Modular Butcher Table with a knife.")
                 .define("enableDiegesisButchering", true);
         ENABLE_DIEGESIS_GROUND_BUTCHERING = common
                 .comment("Enable Diegesis 3D in-world carving view when right-clicking a ground corpse with a knife (requires Diegesis 1.0.0-beta.26+).")
                 .define("enableDiegesisGroundButchering", true);
+        ENABLE_CINEMATIC_GROUND_BUTCHERING = common
+                .comment("Enable Cinematic Interactions-style 3D first-person carving view when right-clicking a ground corpse with a knife.")
+                .define("enableCinematicGroundButchering", true);
         common.pop();
 
         common.push("movement");

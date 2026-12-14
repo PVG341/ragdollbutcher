@@ -7,9 +7,11 @@ import com.ragdollbutcher.integration.ragdollified.RagdollifiedBridge;
 import com.ragdollbutcher.registry.ModItems;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -37,6 +39,11 @@ public final class ModNetworking {
                 CorpseActionPayload.TYPE,
                 CorpseActionPayload.STREAM_CODEC,
                 ModNetworking::handleCorpseAction
+        );
+        registrar.playToServer(
+                StationCarvePayload.TYPE,
+                StationCarvePayload.STREAM_CODEC,
+                ModNetworking::handleStationCarve
         );
     }
 
@@ -129,6 +136,43 @@ public final class ModNetworking {
                 }
                 case RELEASE -> CorpseMovementManager.releaseHeldCorpse(sender);
             }
+        });
+    }
+
+    private static void handleStationCarve(StationCarvePayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer sender) || sender.isSpectator()) {
+                return;
+            }
+            if (!Double.isFinite(payload.hitX())
+                    || !Double.isFinite(payload.hitY())
+                    || !Double.isFinite(payload.hitZ())) {
+                return;
+            }
+            ServerLevel level = sender.serverLevel();
+            Entity target = level.getEntity(payload.corpseEntityId());
+            if (!(target instanceof CorpseEntity corpse) || corpse.isRemoved() || corpse.getRemainingSteps() <= 0) {
+                return;
+            }
+            boolean nearCorpse = sender.position().distanceToSqr(corpse.position()) <= 6.5 * 6.5;
+            boolean nearStation = corpse.isOnButcherStation()
+                    && sender.position().distanceToSqr(payload.hitX(), payload.hitY(), payload.hitZ()) <= 6.5 * 6.5;
+            if (!nearCorpse && !nearStation) {
+                return;
+            }
+
+            ItemStack knife = sender.getMainHandItem();
+            if (!corpse.canBeCarvedWith(knife)) {
+                return;
+            }
+
+            AABB clampBounds = corpse.getBoundingBox().inflate(1.5);
+            Vec3 clampedHit = new Vec3(
+                    Mth.clamp(payload.hitX(), clampBounds.minX, clampBounds.maxX),
+                    Mth.clamp(payload.hitY(), clampBounds.minY, clampBounds.maxY),
+                    Mth.clamp(payload.hitZ(), clampBounds.minZ, clampBounds.maxZ)
+            );
+            corpse.carveFromDiegesis(sender, knife, clampedHit, corpse.isOnButcherStation());
         });
     }
 

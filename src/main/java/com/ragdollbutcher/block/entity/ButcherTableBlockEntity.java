@@ -1,5 +1,6 @@
 package com.ragdollbutcher.block.entity;
 
+import com.ragdollbutcher.block.ModularButcherTableBlock;
 import com.ragdollbutcher.entity.CorpseEntity;
 import com.ragdollbutcher.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -139,6 +140,7 @@ public class ButcherTableBlockEntity extends BlockEntity {
             this.occupiedTiles.add(tile.immutable());
         }
         syncChanged();
+        syncOccupiedState(true);
     }
 
     public void assignAsPart(BlockPos masterPos) {
@@ -146,6 +148,7 @@ public class ButcherTableBlockEntity extends BlockEntity {
         this.masterPos = masterPos.immutable();
         this.occupiedTiles.clear();
         syncChanged();
+        syncOccupiedState(true);
     }
 
     public void clearOccupancy(Level level) {
@@ -160,6 +163,7 @@ public class ButcherTableBlockEntity extends BlockEntity {
         this.masterPos = null;
         this.occupiedTiles.clear();
         syncChanged();
+        syncOccupiedState(false);
 
         for (BlockPos pos : toClear) {
             if (!pos.equals(this.worldPosition)
@@ -175,6 +179,24 @@ public class ButcherTableBlockEntity extends BlockEntity {
         this.masterPos = null;
         this.occupiedTiles.clear();
         syncChanged();
+        syncOccupiedState(false);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        syncOccupiedState(isOccupied());
+    }
+
+    private void syncOccupiedState(boolean occupied) {
+        if (this.level == null || this.level.isClientSide) {
+            return;
+        }
+        BlockState state = getBlockState();
+        if (state.hasProperty(ModularButcherTableBlock.OCCUPIED)
+                && state.getValue(ModularButcherTableBlock.OCCUPIED) != occupied) {
+            this.level.setBlock(this.worldPosition, state.setValue(ModularButcherTableBlock.OCCUPIED, occupied), Block.UPDATE_CLIENTS);
+        }
     }
 
     private void syncChanged() {
