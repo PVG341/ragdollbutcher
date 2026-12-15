@@ -5,6 +5,7 @@ import com.ragdollbutcher.client.render.CorpseEntityRenderer;
 import com.ragdollbutcher.entity.CorpseEntity;
 import com.ragdollbutcher.entity.CorpseState;
 import com.ragdollbutcher.network.CorpsePositionSyncPayload;
+import com.raiiiden.ragdollified.MobModelHelper;
 import com.raiiiden.ragdollified.RagdollPart;
 import com.raiiiden.ragdollified.RagdollTransform;
 import com.raiiiden.ragdollified.api.DragEnd;
@@ -15,12 +16,14 @@ import com.raiiiden.ragdollified.api.RagdollSpawnTransform;
 import com.raiiiden.ragdollified.api.RagdollState;
 import com.raiiiden.ragdollified.api.RagdollifiedApi;
 import com.raiiiden.ragdollified.api.SpawnOptions;
+import com.raiiiden.ragdollified.client.ClientMobModelHelper;
 import com.raiiiden.ragdollified.client.ClientRagdoll;
 import com.raiiiden.ragdollified.client.ClientRagdollManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -29,7 +32,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -106,7 +111,18 @@ public final class RagdollifiedClientBridge {
     private RagdollifiedClientBridge() {}
 
     public static Optional<Integer> getCorpseIdForRagdoll(int ragdollEntityId) {
-        return Optional.ofNullable(RAGDOLL_TO_CORPSE.get(ragdollEntityId));
+        Integer mapped = RAGDOLL_TO_CORPSE.get(ragdollEntityId);
+        if (mapped != null) {
+            return Optional.of(mapped);
+        }
+        if (ragdollEntityId > 0) {
+            for (CorpseEntity corpse : TRACKED_CORPSES.values()) {
+                if (!corpse.isRemoved() && corpse.getSourceRagdollId() == ragdollEntityId) {
+                    return Optional.of(corpse.getId());
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     public static Optional<Integer> getActiveRagdollId(int corpseEntityId) {
@@ -115,6 +131,15 @@ public final class RagdollifiedClientBridge {
             return Optional.empty();
         }
         return Optional.of(binding.activeRagdollId);
+    }
+
+    /**
+     * Returns {@code true} when no Ragdollified physics body could be created for this corpse,
+     * allowing {@link CorpseEntityRenderer} to draw and drag a static ground carcass fallback.
+     */
+    public static boolean usesStaticGroundFallback(int corpseEntityId) {
+        CorpseBinding binding = BINDINGS.get(corpseEntityId);
+        return binding != null && binding.activeRagdollId == -1 && binding.spawnAttempted;
     }
 
     public record LiveGroundBounds(double minPartY, double maxPartY) {}
@@ -331,7 +356,7 @@ public final class RagdollifiedClientBridge {
                     }
                     continue;
                 }
-                if (binding.graceTicks < SOURCE_ADOPT_GRACE_TICKS) {
+                if (canHaveClientPhysicsRagdoll(corpse) && binding.graceTicks < SOURCE_ADOPT_GRACE_TICKS) {
                     binding.graceTicks++;
                     continue;
                 }
@@ -363,13 +388,103 @@ public final class RagdollifiedClientBridge {
                     RagdollifiedApi.getHandle(corpseId).get().setPersistent(true);
                     binding.activeRagdollId = corpseId;
                     RAGDOLL_TO_CORPSE.put(corpseId, corpseId);
-                } else if (spawnDummyRagdoll(level, corpse)) {
+                } else if (canHaveClientPhysicsRagdoll(corpse) && spawnDummyRagdoll(level, corpse)) {
                     binding.activeRagdollId = corpseId;
                     RAGDOLL_TO_CORPSE.put(corpseId, corpseId);
                 }
             }
+            if (binding.activeRagdollId == -1 && binding.spawnAttempted) {
+                updateStaticGroundFallback(level, mc.player, corpse, binding);
+            }
         }
         sweepRetiredRagdolls();
+    }
+
+    private static boolean canHaveClientPhysicsRagdoll(CorpseEntity corpse) {
+        LivingEntity dummy = CorpseEntityRenderer.getOrCreateDummy(corpse);
+        if (dummy == null) {
+            return false;
+        }
+        return ClientMobModelHelper.getActualModelType(dummy) != MobModelHelper.ModelType.UNSUPPORTED;
+    }
+
+    private static void updateStaticGroundFallback(ClientLevel level,
+                                                 @Nullable LocalPlayer localPlayer,
+                                                 CorpseEntity corpse,
+                                                 CorpseBinding binding) {
+        CorpseState state = corpse.getCorpseState();
+        if (state == CorpseState.DRAGGING) {
+            if (localPlayer == null || !corpse.isHeldBy(localPlayer)) {
+                return;
+            }
+            double desiredGap = computeDragGap(corpse, corpse.isTowRoped());
+            Vec3 trail = computeInitialTrailDirection(corpse.position(), localPlayer);
+            double targetX = localPlayer.getX() + trail.x * desiredGap;
+            double targetZ = localPlayer.getZ() + trail.z * desiredGap;
+            double targetY = findWalkableSurfaceY(level, targetX, localPlayer.getY(), targetZ, 3, 2);
+
+            double nx = Mth.lerp(0.35, corpse.getX(), targetX);
+            double ny = Mth.lerp(0.35, corpse.getY(), targetY);
+            double nz = Mth.lerp(0.35, corpse.getZ(), targetZ);
+            float yaw = (float) (Mth.atan2(localPlayer.getZ() - nz, localPlayer.getX() - nx) * Mth.RAD_TO_DEG) - 90.0f;
+
+            corpse.setPos(nx, ny, nz);
+            corpse.setYRot(yaw);
+            corpse.yRotO = yaw;
+
+            Vec3 newPos = new Vec3(nx, ny, nz);
+            boolean movedEnough = binding.lastSyncedPos == null
+                    || newPos.distanceToSqr(binding.lastSyncedPos) > DRAG_SYNC_THRESHOLD_SQ;
+            if ((clientTickCounter - binding.lastSyncTick) >= DRAG_SYNC_INTERVAL_TICKS && movedEnough) {
+                PacketDistributor.sendToServer(new CorpsePositionSyncPayload(
+                        corpse.getId(), nx, ny, nz, false, new int[0]));
+                binding.lastSyncedPos = newPos;
+                binding.lastSyncTick = clientTickCounter;
+                binding.settledSynced = false;
+            }
+        } else if (state == CorpseState.GROUND && isClosestLocalPlayer(level, localPlayer, corpse)) {
+            if (!corpse.isPoseSettled() || !binding.settledSynced) {
+                double floorY = findWalkableSurfaceY(level, corpse.getX(), corpse.getY(), corpse.getZ(), 8, 1);
+                if (Math.abs(floorY - corpse.getY()) > 0.02) {
+                    corpse.setPos(corpse.getX(), floorY, corpse.getZ());
+                }
+                PacketDistributor.sendToServer(new CorpsePositionSyncPayload(
+                        corpse.getId(), corpse.getX(), floorY, corpse.getZ(), true, new int[0]));
+                binding.lastSyncedPos = new Vec3(corpse.getX(), floorY, corpse.getZ());
+                binding.lastSyncTick = clientTickCounter;
+                binding.settledSynced = true;
+            }
+        }
+    }
+
+    private static double findWalkableSurfaceY(ClientLevel level,
+                                                double x,
+                                                double referenceY,
+                                                double z,
+                                                int maxDown,
+                                                int maxUp) {
+        int bx = Mth.floor(x);
+        int bz = Mth.floor(z);
+        int baseY = Mth.floor(referenceY);
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int dy = maxUp; dy >= -maxDown; dy--) {
+            int y = baseY + dy;
+            cursor.set(bx, y, bz);
+            BlockState state = level.getBlockState(cursor);
+            VoxelShape shape = state.getCollisionShape(level, cursor);
+            if (shape.isEmpty()) {
+                continue;
+            }
+            BlockPos above = cursor.above();
+            if (!level.getBlockState(above).getCollisionShape(level, above).isEmpty()) {
+                continue;
+            }
+            double topY = y + shape.max(Direction.Axis.Y);
+            if (topY <= referenceY + maxUp + 0.35) {
+                return topY;
+            }
+        }
+        return referenceY;
     }
 
     private static void updateActiveDrag(ClientLevel level, CorpseEntity corpse, CorpseBinding binding) {
@@ -977,6 +1092,7 @@ public final class RagdollifiedClientBridge {
         RAGDOLL_TO_CORPSE.clear();
         RETIRED_RAGDOLL_IDS.clear();
         CorpseEntityRenderer.clearCache();
+        GenericModelVisibilityHelper.clearCache();
     }
 
     private static final class CorpseBinding {

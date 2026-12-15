@@ -74,27 +74,9 @@ public final class CarcassRenderHelper {
                                      PoseStack poseStack,
                                      MultiBufferSource bufferSource,
                                      int packedLight) {
-        String mobType = corpse.getMobTypeId();
-        boolean baby = corpse.isBabyCorpse();
-        int stage = corpse.getCarvingStage();
-
-        if (QuadrupedCarcassModel.supports(mobType)) {
-            float scale = QuadrupedCarcassModel.getHookScale(mobType, baby);
-            poseStack.translate(0.0, 0.27 * scale, (11.0 / 16.0) * scale);
-            poseStack.mulPose(Axis.XP.rotationDegrees(90.0f));
-            poseStack.scale(-scale, -scale, scale);
-            quadrupedModel.renderCarcass(poseStack, bufferSource, packedLight, mobType, corpse.getAppearanceTag(), stage, false);
+        if (renderLyingCustomModel(corpse, quadrupedModel, smallModel, poseStack, bufferSource, packedLight)) {
             return;
         }
-        if (SmallCarcassModel.supports(mobType)) {
-            float scale = SmallCarcassModel.getHookScale(baby);
-            poseStack.translate(0.0, 0.17 * scale, (7.0 / 16.0) * scale);
-            poseStack.mulPose(Axis.XP.rotationDegrees(90.0f));
-            poseStack.scale(-scale, -scale, scale);
-            smallModel.renderCarcass(poseStack, bufferSource, packedLight, mobType, stage, false);
-            return;
-        }
-
         if (dummy == null) {
             return;
         }
@@ -108,6 +90,59 @@ public final class CarcassRenderHelper {
         poseStack.translate(0.0, -corpse.getMobHeight() * fitScale * 0.45, 0.0);
         poseStack.scale(fitScale, fitScale, fitScale);
         renderDummy(dispatcher, dummy, poseStack, bufferSource, packedLight);
+    }
+
+    /**
+     * Fallback renderer for corpses on the ground when Ragdollified cannot measure a physics rig.
+     */
+    public static void renderOnGround(CorpseEntity corpse,
+                                      LivingEntity dummy,
+                                      EntityRenderDispatcher dispatcher,
+                                      QuadrupedCarcassModel quadrupedModel,
+                                      SmallCarcassModel smallModel,
+                                      PoseStack poseStack,
+                                      MultiBufferSource bufferSource,
+                                      int packedLight) {
+        if (renderLyingCustomModel(corpse, quadrupedModel, smallModel, poseStack, bufferSource, packedLight)) {
+            return;
+        }
+        if (dummy == null) {
+            return;
+        }
+        float mobWidth = Math.max(0.45f, corpse.getMobWidth());
+        poseStack.translate(0.0, Math.min(0.45, mobWidth * 0.35) + 0.02, 0.0);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(90.0f));
+        poseStack.translate(0.0, -corpse.getMobHeight() * 0.45, 0.0);
+        renderDummy(dispatcher, dummy, poseStack, bufferSource, packedLight);
+    }
+
+    private static boolean renderLyingCustomModel(CorpseEntity corpse,
+                                                  QuadrupedCarcassModel quadrupedModel,
+                                                  SmallCarcassModel smallModel,
+                                                  PoseStack poseStack,
+                                                  MultiBufferSource bufferSource,
+                                                  int packedLight) {
+        String mobType = corpse.getMobTypeId();
+        boolean baby = corpse.isBabyCorpse();
+        int stage = corpse.getCarvingStage();
+
+        if (QuadrupedCarcassModel.supports(mobType)) {
+            float scale = QuadrupedCarcassModel.getHookScale(mobType, baby);
+            poseStack.translate(0.0, 0.27 * scale, (11.0 / 16.0) * scale);
+            poseStack.mulPose(Axis.XP.rotationDegrees(90.0f));
+            poseStack.scale(-scale, -scale, scale);
+            quadrupedModel.renderCarcass(poseStack, bufferSource, packedLight, mobType, corpse.getAppearanceTag(), stage, false);
+            return true;
+        }
+        if (SmallCarcassModel.supports(mobType)) {
+            float scale = SmallCarcassModel.getHookScale(baby);
+            poseStack.translate(0.0, 0.17 * scale, (7.0 / 16.0) * scale);
+            poseStack.mulPose(Axis.XP.rotationDegrees(90.0f));
+            poseStack.scale(-scale, -scale, scale);
+            smallModel.renderCarcass(poseStack, bufferSource, packedLight, mobType, stage, false);
+            return true;
+        }
+        return false;
     }
 
     public static void renderOnCart(CorpseEntity corpse,

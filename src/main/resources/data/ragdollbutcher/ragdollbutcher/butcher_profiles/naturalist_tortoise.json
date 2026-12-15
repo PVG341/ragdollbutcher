@@ -1,0 +1,17 @@
+{
+  "entity": "naturalist:tortoise",
+  "size_tier": "medium",
+  "min_table_width": 1,
+  "min_table_length": 1,
+  "can_hang": true,
+  "can_carry": true,
+  "can_drag": true,
+  "can_cart": true,
+  "weight": 0.22,
+  "steps": 3,
+  "tool_tag": "ragdollbutcher:butcher_knives",
+  "auto_split_mob_loot": true,
+  "field_loot_table": "ragdollbutcher:butcher/naturalist_small_game_meat",
+  "station_bonus_multiplier": 2.0,
+  "blood_color": "#8E1C1C"
+}

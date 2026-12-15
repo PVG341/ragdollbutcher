@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "naturalist:ant", "required": false },
+    { "id": "naturalist:butterfly", "required": false },
+    { "id": "naturalist:caterpillar", "required": false },
+    { "id": "naturalist:dragonfly", "required": false },
+    { "id": "naturalist:firefly", "required": false },
+    { "id": "naturalist:snail", "required": false },
+    { "id": "naturalist:jellyfish", "required": false },
+    { "id": "naturalist:giant_isopod", "required": false },
+    { "id": "naturalist:starfish", "required": false },
+    { "id": "naturalist:lizard_tail", "required": false }
+  ]
+}

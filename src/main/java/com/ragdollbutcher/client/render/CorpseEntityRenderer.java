@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.ragdollbutcher.RagdollButcher;
+import com.ragdollbutcher.client.RagdollifiedClientBridge;
 import com.ragdollbutcher.client.render.model.QuadrupedCarcassModel;
 import com.ragdollbutcher.client.render.model.SmallCarcassModel;
 import com.ragdollbutcher.compat.astikorcarts.AstikorCartCompat;
@@ -40,7 +41,7 @@ import java.util.Optional;
  * plus Tow Rope tethers when actively towing large corpses across terrain.
  */
 public class CorpseEntityRenderer extends EntityRenderer<CorpseEntity> {
-    private record CachedDummy(String mobTypeId, LivingEntity dummy) {}
+    private record CachedDummy(String mobTypeId, boolean hasAppearance, LivingEntity dummy) {}
 
     private static final Map<Integer, CachedDummy> DUMMY_CACHE = new HashMap<>();
 
@@ -74,12 +75,20 @@ public class CorpseEntityRenderer extends EntityRenderer<CorpseEntity> {
                        MultiBufferSource bufferSource,
                        int packedLight) {
         CorpseState state = corpse.getCorpseState();
+        boolean staticGroundFallback = RagdollifiedClientBridge.usesStaticGroundFallback(corpse.getId());
         if (state == CorpseState.DRAGGING && corpse.isTowRoped()) {
             renderTowRopeTether(corpse, partialTick, poseStack, bufferSource);
+            if (!staticGroundFallback) {
+                return;
+            }
+        }
+        if (state.usesPhysicsRagdoll() && !staticGroundFallback) {
             return;
         }
-        if (state.usesPhysicsRagdoll()
-                || (state != CorpseState.TABLE && state != CorpseState.HOOK && state != CorpseState.CART)) {
+        if (!state.usesPhysicsRagdoll()
+                && state != CorpseState.TABLE
+                && state != CorpseState.HOOK
+                && state != CorpseState.CART) {
             return;
         }
 
@@ -116,6 +125,11 @@ public class CorpseEntityRenderer extends EntityRenderer<CorpseEntity> {
                 poseStack.mulPose(Axis.YP.rotationDegrees(-corpse.getStationYaw()));
                 poseStack.mulPose(Axis.ZP.rotationDegrees(sway));
                 CarcassRenderHelper.renderOnHook(
+                        corpse, dummy, dispatcher, quadrupedModel, smallModel, poseStack, bufferSource, packedLight);
+            } else if (state.usesPhysicsRagdoll()) {
+                float groundYaw = Mth.lerp(partialTick, corpse.yRotO, corpse.getYRot());
+                poseStack.mulPose(Axis.YP.rotationDegrees(-groundYaw));
+                CarcassRenderHelper.renderOnGround(
                         corpse, dummy, dispatcher, quadrupedModel, smallModel, poseStack, bufferSource, packedLight);
             } else {
                 poseStack.mulPose(Axis.YP.rotationDegrees(-corpse.getStationYaw()));
@@ -211,8 +225,12 @@ public class CorpseEntityRenderer extends EntityRenderer<CorpseEntity> {
     @Nullable
     public static LivingEntity getOrCreateDummy(CorpseEntity corpse) {
         String mobTypeId = corpse.getMobTypeId();
+        CompoundTag appearance = corpse.getAppearanceTag();
+        boolean hasAppearance = !appearance.isEmpty();
         CachedDummy existing = DUMMY_CACHE.get(corpse.getId());
-        if (existing != null && existing.mobTypeId().equals(mobTypeId)) {
+        if (existing != null
+                && existing.mobTypeId().equals(mobTypeId)
+                && (existing.hasAppearance() || !hasAppearance)) {
             return existing.dummy();
         }
 
@@ -229,12 +247,11 @@ public class CorpseEntityRenderer extends EntityRenderer<CorpseEntity> {
             return null;
         }
 
-        CompoundTag appearance = corpse.getAppearanceTag();
-        if (!appearance.isEmpty()) {
+        if (hasAppearance) {
             try {
                 dummy.load(appearance.copy());
             } catch (Exception ex) {
-                RagdollButcher.LOGGER.debug("Failed to load appearance for static dummy {}: {}",
+                RagdollButcher.LOGGER.warn("Failed to load appearance for static dummy {}: {}",
                         mobTypeId, ex.getMessage());
             }
         }
@@ -242,7 +259,7 @@ public class CorpseEntityRenderer extends EntityRenderer<CorpseEntity> {
         dummy.hurtTime = 0;
         dummy.deathTime = 0;
 
-        DUMMY_CACHE.put(corpse.getId(), new CachedDummy(mobTypeId, dummy));
+        DUMMY_CACHE.put(corpse.getId(), new CachedDummy(mobTypeId, hasAppearance, dummy));
         return dummy;
     }
 }

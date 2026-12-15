@@ -1,6 +1,10 @@
 package com.ragdollbutcher.config;
 
+import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.TranslatableEnum;
+
+import java.util.Locale;
 
 /**
  * Common and Client configuration specs for Ragdoll Butcher.
@@ -11,23 +15,31 @@ public final class RagdollButcherConfig {
     public static final ModConfigSpec COMMON_SPEC;
     public static final ModConfigSpec CLIENT_SPEC;
 
-    public enum CarvingAnimationProvider {
+    public enum CarvingAnimationProvider implements TranslatableEnum {
         AUTO,
         CINEMATIC,
         DIEGESIS,
-        VANILLA
+        VANILLA;
+
+        @Override
+        public Component getTranslatedName() {
+            return Component.translatable(
+                    "ragdollbutcher.configuration.carvingAnimationProvider." + name().toLowerCase(Locale.ROOT));
+        }
     }
 
     // Common / Server settings
     public static final ModConfigSpec.BooleanValue PLAYER_KILL_ONLY;
     public static final ModConfigSpec.BooleanValue ENABLE_PLAYER_CORPSES;
+    public static final ModConfigSpec.BooleanValue ALLOW_PORTAL_TRANSPORT;
+    public static final ModConfigSpec.BooleanValue ALLOW_MODDED_MOBS_WITHOUT_BUILTIN_RAGDOLL;
+    public static final ModConfigSpec.BooleanValue ENABLE_GENERIC_MODDED_RAGDOLLS;
     public static final ModConfigSpec.IntValue CORPSE_LIFETIME_TICKS;
     public static final ModConfigSpec.IntValue EMPTY_CORPSE_LIFETIME_TICKS;
     public static final ModConfigSpec.IntValue MAX_CORPSES_PER_AREA;
     public static final ModConfigSpec.IntValue AREA_CAP_RADIUS;
     public static final ModConfigSpec.DoubleValue STATION_BONUS_MULTIPLIER;
     public static final ModConfigSpec.BooleanValue ENABLE_BOSS_VANILLA_BONUSES;
-    public static final ModConfigSpec.BooleanValue ALLOW_PORTAL_TRANSPORT;
     public static final ModConfigSpec.DoubleValue CORPSE_INTERACTION_RANGE;
     public static final ModConfigSpec.BooleanValue ENABLE_WEIGHT_PENALTY;
     public static final ModConfigSpec.BooleanValue ALLOW_TOW_ROPE_LARGE_CORPSES;
@@ -54,6 +66,12 @@ public final class RagdollButcherConfig {
         ALLOW_PORTAL_TRANSPORT = common
                 .comment("Allow CorpseEntity instances (including carried or cart-loaded corpses) to travel through Nether/End portals.")
                 .define("allowPortalTransport", true);
+        ALLOW_MODDED_MOBS_WITHOUT_BUILTIN_RAGDOLL = common
+                .comment("Allow non-vanilla (modded) mobs without a built-in Ragdollified skeleton (such as Naturalist wildlife) to spawn interactive corpses.")
+                .define("allowModdedMobsWithoutBuiltInRagdoll", true);
+        ENABLE_GENERIC_MODDED_RAGDOLLS = common
+                .comment("Automatically enable Ragdollified's generic model-measured physics ragdolls for compatible modded mobs (such as Naturalist) even if enableGenericMobRagdolls is off in Ragdollified. Mobs whose models cannot be measured fall back to a static lying corpse.")
+                .define("enableGenericModdedRagdolls", true);
         common.pop();
 
         common.push("lifecycle");

@@ -10,8 +10,10 @@ import com.ragdollbutcher.entity.CorpseState;
 import com.ragdollbutcher.integration.ragdollified.RagdollifiedBridge;
 import com.ragdollbutcher.registry.ModEntities;
 import com.ragdollbutcher.registry.ModTags;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -129,7 +131,14 @@ public final class CorpseDeathHandler {
         if (RagdollButcherConfig.PLAYER_KILL_ONLY.get() && !isPlayerKill(victim, source, recentlyHit)) {
             return false;
         }
-        return RagdollifiedBridge.canHaveRagdoll(victim);
+        if (RagdollifiedBridge.canHaveRagdoll(victim)) {
+            return true;
+        }
+        if (!RagdollButcherConfig.ALLOW_MODDED_MOBS_WITHOUT_BUILTIN_RAGDOLL.get()) {
+            return false;
+        }
+        ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType());
+        return !"minecraft".equals(entityId.getNamespace());
     }
 
     private static boolean isPlayerKill(LivingEntity victim, DamageSource source, boolean recentlyHit) {

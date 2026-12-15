@@ -1,0 +1,17 @@
+{
+  "entity": "naturalist:black_bear",
+  "size_tier": "large",
+  "min_table_width": 2,
+  "min_table_length": 2,
+  "can_hang": false,
+  "can_carry": false,
+  "can_drag": true,
+  "can_cart": true,
+  "weight": 0.34,
+  "steps": 4,
+  "tool_tag": "ragdollbutcher:butcher_knives",
+  "auto_split_mob_loot": true,
+  "field_loot_table": "ragdollbutcher:butcher/naturalist_predator_meat",
+  "station_bonus_multiplier": 2.0,
+  "blood_color": "#9E1B1B"
+}

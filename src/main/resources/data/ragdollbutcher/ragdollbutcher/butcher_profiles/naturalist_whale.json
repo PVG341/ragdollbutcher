@@ -1,0 +1,17 @@
+{
+  "entity": "naturalist:whale",
+  "size_tier": "colossal",
+  "min_table_width": 4,
+  "min_table_length": 4,
+  "can_hang": false,
+  "can_carry": false,
+  "can_drag": true,
+  "can_cart": true,
+  "weight": 0.62,
+  "steps": 6,
+  "tool_tag": "ragdollbutcher:butcher_knives",
+  "auto_split_mob_loot": true,
+  "field_loot_table": "ragdollbutcher:butcher/naturalist_whale_meat",
+  "station_bonus_multiplier": 2.0,
+  "blood_color": "#8E1919"
+}

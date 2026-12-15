@@ -1,0 +1,16 @@
+{
+  "entity": "naturalist:mammoth",
+  "size_tier": "colossal",
+  "min_table_width": 3,
+  "min_table_length": 3,
+  "can_hang": false,
+  "can_carry": false,
+  "can_drag": true,
+  "can_cart": true,
+  "weight": 0.58,
+  "steps": 6,
+  "tool_tag": "ragdollbutcher:butcher_knives",
+  "auto_split_mob_loot": true,
+  "station_bonus_multiplier": 2.0,
+  "blood_color": "#941B1B"
+}

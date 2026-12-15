@@ -4,7 +4,11 @@
   "package": "com.ragdollbutcher.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "CameraMixin"
+    "CameraMixin",
+    "ClientMobModelHelperMixin",
+    "ClientRagdollRendererMixin",
+    "GenericRigExtractorMixin",
+    "ModelPartAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

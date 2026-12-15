@@ -1,0 +1,16 @@
+{
+  "entity": "naturalist:capybara",
+  "size_tier": "medium",
+  "min_table_width": 1,
+  "min_table_length": 1,
+  "can_hang": true,
+  "can_carry": true,
+  "can_drag": true,
+  "can_cart": true,
+  "weight": 0.16,
+  "steps": 3,
+  "tool_tag": "ragdollbutcher:butcher_knives",
+  "auto_split_mob_loot": true,
+  "station_bonus_multiplier": 2.0,
+  "blood_color": "#9E1B1B"
+}
